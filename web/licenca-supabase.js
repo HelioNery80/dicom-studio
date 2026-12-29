@@ -161,6 +161,10 @@
           options: { data: { clinica: clinica.value.trim() } }
         });
         if (r.error) { msg.textContent = mensagemErro(r.error); return; }
+        // Cria a licença "pendente" desta conta (sem gatilho em auth.users).
+        if (r.data.session) {
+          try { await window.DS_SB.rpc('ds_registrar_conta', { p_clinica: clinica.value.trim() }); } catch (e) {}
+        }
         // Sem sessão (confirmação de e-mail ligada): aguarda o administrador.
         if (!r.data.session) { telaStatus('Conta criada. Aguarde a liberação do administrador e depois entre.'); return; }
         await verificarLicenca(r.data.user);
