@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DICOM Studio — Serviço · Nery Solution</title>
+<meta name="description" content="Gateway DICOM automático: recebe do aparelho, reduz ruído e aumenta a resolução, e reenvia ao PACS sozinho. Você só configura uma vez.">
+<style>
+:root{--bg:#07090b;--panel:#101419;--border:#1e252d;--text:#e6e9ec;--muted:#8a949e;--accent:#2bb3a3;--accent2:#4b8cff;--btn:#161c23}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background-image:radial-gradient(1100px 600px at 10% -10%,#0d2b2733,transparent),radial-gradient(900px 500px at 110% 0,#12204a33,transparent)}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5}
+header img{height:40px}
+header .nm{font-weight:700;color:var(--accent);letter-spacing:.3px}
+header nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+header nav a{padding:8px 12px;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px}
+header nav a.cta{background:var(--accent);color:#04201d;border-color:var(--accent);font-weight:700}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+.hero{text-align:center;padding:26px 0 10px}
+.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1}
+.hero h1 .ac{color:var(--accent)}
+.hero p{color:var(--muted);font-size:18px;margin-top:12px;max-width:680px;margin-left:auto;margin-right:auto}
+.kick{color:var(--accent);letter-spacing:.28em;text-transform:uppercase;font-size:13px;font-weight:700}
+.videowrap{margin:26px auto 0;max-width:860px;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#000;box-shadow:0 20px 60px #0008}
+video{width:100%;display:block}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0}
+.dlcard{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;text-align:center}
+.dlcard .os{font-size:15px;font-weight:700;margin-bottom:4px}
+.dlcard .sz{color:var(--muted);font-size:13px;margin-bottom:12px}
+.dlbtn{display:inline-block;width:100%;padding:12px;border-radius:10px;background:var(--accent);color:#04201d;font-weight:800;border:0;cursor:pointer}
+.dlbtn.alt{background:var(--btn);color:var(--text);border:1px solid var(--border);font-weight:700;margin-top:8px;font-size:13px;padding:9px}
+.note{color:var(--muted);font-size:13px;text-align:center;margin-top:6px}
+.feat{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:10px}
+.ft{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+.ft h3{font-size:15px;color:var(--accent);margin-bottom:4px}
+.ft p{color:var(--muted);font-size:14px}
+h2.sec{font-size:20px;margin:36px 0 12px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.step{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#04201d;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.step b{display:block;margin-bottom:4px}.step p{color:var(--muted);font-size:13px}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--border);background:var(--panel);margin-top:40px}
+@media(max-width:760px){.dl{grid-template-columns:1fr}.feat{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<header>
+  <img src="img/logo.png" alt="Nery Solution">
+  <span class="nm">DICOM Studio</span>
+  <nav>
+    <a href="index.html">Visualizador</a>
+    <a href="planos.html">Planos</a>
+    <a href="#download" class="cta">Baixar o Serviço</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="kick">Automatizado · envia sozinho</div>
+    <h1>DICOM Studio <span class="ac">— Serviço</span></h1>
+    <p>O gateway que trabalha sozinho: recebe os exames do aparelho, reduz o ruído e aumenta a resolução, e reenvia ao PACS — sem você fazer nada. Você instala, faz login e configura uma vez. O resto é automático.</p>
+    <div class="videowrap">
+      <video controls preload="metadata" poster="img/app.jpg">
+        <source src="downloads/campanha-dicom-studio-servico.mp4" type="video/mp4">
+      </video>
+    </div>
+  </section>
+
+  <h2 class="sec" id="download">Baixar</h2>
+  <div class="dl">
+    <div class="dlcard">
+      <div class="os">Windows</div><div class="sz">Instalador · 1 clique</div>
+      <a class="dlbtn" href="downloads/dicom-studio-servico-windows.zip" download>Baixar para Windows</a>
+    </div>
+    <div class="dlcard">
+      <div class="os">macOS</div><div class="sz">Instalador · 1 clique</div>
+      <a class="dlbtn" href="downloads/dicom-studio-servico-mac.zip" download>Baixar para Mac</a>
+    </div>
+    <div class="dlcard">
+      <div class="os">Linux (Ubuntu)</div><div class="sz">Executável · ícone na área de trabalho</div>
+      <a class="dlbtn" href="downloads/dicom-studio-servico-linux-executavel.zip" download>Baixar para Linux</a>
+      <a class="dlbtn alt" href="downloads/dicom-studio-servico-linux.zip" download>Versão código (avançado)</a>
+    </div>
+  </div>
+  <p class="note">O serviço exige uma licença ativa. Ainda não tem? Veja os <a href="planos.html">planos</a>.</p>
+
+  <h2 class="sec">Como funciona</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><b>Instale</b><p>Dois cliques. Nada de comandos.</p></div>
+    <div class="step"><div class="n">2</div><b>Faça login</b><p>E-mail e senha da sua compra.</p></div>
+    <div class="step"><div class="n">3</div><b>Configure uma vez</b><p>Recebimento, PACS de destino e parâmetros.</p></div>
+    <div class="step"><div class="n">4</div><b>Pronto</b><p>Recebe, processa e envia sozinho.</p></div>
+  </div>
+
+  <h2 class="sec">O que ele faz</h2>
+  <div class="feat">
+    <div class="ft"><h3>Redução de ruído + super-resolução</h3><p>NLM ou modo Rápido (bilateral), com super-resolução de 2× a 4×. Você define a intensidade.</p></div>
+    <div class="ft"><h3>Tempo real</h3><p>Painel futurístico com velocidade (imagens/minuto), esteira de etapas e contadores ao vivo.</p></div>
+    <div class="ft"><h3>Por aparelho</h3><p>Quantos exames cada aparelho enviou, recebeu e processou — com lista de exames, sem nome de paciente.</p></div>
+    <div class="ft"><h3>Relatório diário por e-mail</h3><p>Resumo do dia (clientes e processamento) enviado automaticamente para o seu e-mail.</p></div>
+    <div class="ft"><h3>Cota do plano e excedente</h3><p>Exames do mês, quanto falta da cota e o excedente — direto no painel.</p></div>
+    <div class="ft"><h3>10 idiomas · segurança</h3><p>Interface em 10 idiomas. Processa localmente, com licença ativa, sem expor nome de paciente.</p></div>
+  </div>
+</div>
+
+<footer>DICOM Studio · Nery Solution · Processamento local de imagens médicas. Sem exposição de nome de paciente.</footer>
+</body></html>
