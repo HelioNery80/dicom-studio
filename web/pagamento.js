@@ -34,11 +34,15 @@
    * PLANOS (B2B do DICOM Studio)
    * Cole cada link pay.rev.cat/... no campo `link` do plano correspondente.
    * ===================================================================== */
+  /* Link único do RevenueCat (Web Purchase Link). Abre um paywall com os 4
+   * planos; o cliente escolhe lá. Todos os botões usam o mesmo link. */
+  var LINK_CHECKOUT = 'https://pay.rev.cat/hdfuivyjdjwvpaek/';
+
   var PLANOS = [
-    { id: 'avulso',    nome: 'Avulso',      preco: 'R$ 6',     periodo: 'por exame', limite: 'Pague só pelo que usar', trial: '',              destaque: false, link: '' /* cole o link pay.rev.cat/... aqui */ },
-    { id: 'essencial', nome: 'Essencial',   preco: 'R$ 1.200', periodo: '/mês',      limite: 'Até 400 exames/mês',     trial: ''            , destaque: false, link: '' /* cole o link pay.rev.cat/... aqui */ },
-    { id: 'plus',      nome: 'Plus',        preco: 'R$ 3.900', periodo: '/mês',      limite: 'Até 1.500 exames/mês',   trial: ''            , destaque: true,  link: '' /* cole o link pay.rev.cat/... aqui */ },
-    { id: 'rede',      nome: 'Rede',        preco: 'R$ 7.900', periodo: '/mês',      limite: 'Rede / ilimitado',       trial: ''            , destaque: false, link: '' /* cole o link pay.rev.cat/... aqui */ },
+    { id: 'avulso',    nome: 'Avulso',      preco: 'R$ 6',     periodo: 'por exame', limite: 'Pague só pelo que usar', trial: '',              destaque: false, link: LINK_CHECKOUT },
+    { id: 'essencial', nome: 'Essencial',   preco: 'R$ 1.200', periodo: '/mês',      limite: 'Até 400 exames/mês',     trial: ''            , destaque: false, link: LINK_CHECKOUT },
+    { id: 'plus',      nome: 'Plus',        preco: 'R$ 3.900', periodo: '/mês',      limite: 'Até 1.500 exames/mês',   trial: ''            , destaque: true,  link: LINK_CHECKOUT },
+    { id: 'rede',      nome: 'Rede',        preco: 'R$ 7.900', periodo: '/mês',      limite: 'Rede / ilimitado',       trial: ''            , destaque: false, link: LINK_CHECKOUT },
   ];
 
   var ESTILO_ID = 'ds-pg-style';
