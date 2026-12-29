@@ -212,6 +212,19 @@
     revalidar.addEventListener('click', function () { ocupar(revalidar, msg, verificarSessao); });
     var msg = criarMsg(texto);
     caixa.append(titulo(), msg, revalidar, voltar);
+    // Teste de 7 dias (sem exportação): inicia a licença de avaliação uma vez por conta.
+    if (opts && opts.trial) {
+      var trialBtn = botao('Testar 7 dias grátis (sem exportar)');
+      trialBtn.addEventListener('click', function () {
+        ocupar(trialBtn, msg, async function () {
+          var r = await window.DS_SB.rpc('ds_iniciar_trial');
+          if (r.error) { msg.textContent = 'Não foi possível iniciar o teste. Tente novamente.'; return; }
+          if (r.data === 'indisponivel') { msg.textContent = 'Este teste não está disponível para esta conta.'; return; }
+          await verificarSessao();
+        });
+      });
+      caixa.append(trialBtn);
+    }
     // Na conta pendente, mostra os planos para assinar (checkout abre em nova aba).
     if (opts && opts.planos && window.DS_PAGAMENTO && typeof DS_PAGAMENTO.renderPlanos === 'function') {
       var planos = document.createElement('div');
@@ -248,9 +261,15 @@
     var r = await window.DS_SB.from('ds_licencas').select('*').eq('user_id', user.id).maybeSingle();
     if (r.error) { telaStatus('Erro ao verificar a licença. Tente novamente.'); return; }
     var lic = r.data;
-    if (!lic || lic.status === 'pendente') { telaStatus('Conta aguardando liberação. Escolha um plano para assinar — após o pagamento, a Nery Solution libera o seu acesso.', { planos: true }); return; }
+    if (!lic || lic.status === 'pendente') { telaStatus('Conta pendente. Teste grátis por 7 dias (sem exportação) ou assine um plano — após o pagamento a Nery Solution libera o seu acesso.', { trial: true, planos: true }); return; }
     if (lic.status === 'suspensa') { telaStatus('Licença suspensa. Fale com o administrador.'); return; }
     if (lic.status !== 'ativa') { telaStatus('Licença inativa. Fale com o administrador.'); return; }
+    // Licença com validade vencida (ex.: fim do teste de 7 dias).
+    var hoje = new Date().toISOString().slice(0, 10);
+    if (lic.validade && String(lic.validade).slice(0, 10) < hoje) {
+      telaStatus('Seu período de teste terminou. Assine um plano para voltar a usar e liberar a exportação.', { planos: true });
+      return;
+    }
     liberar(user, lic);
   }
 

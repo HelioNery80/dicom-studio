@@ -159,9 +159,10 @@
     <p class="subtitle">Pós-processamento com IA para RM e TC — menos ruído, mais nitidez, 100% no seu navegador.</p>
     <p class="lead">Visualize séries DICOM, reduza o ruído da série inteira com IA e exporte de volta em DICOM, ou converta para PNG, JPG, mosaico e vídeo. Ferramenta de melhoria de imagem: não faz diagnóstico nem emite laudo.</p>
     <div class="actions">
-      <a class="btn btn-primary" href="./index.html">Abrir o app</a>
+      <a class="btn btn-primary" href="./index.html">Testar grátis 7 dias</a>
       <a class="btn btn-secondary" href="#planos">Ver planos</a>
     </div>
+    <p class="lead" style="margin-top:10px;color:#3fb950">Crie sua conta no app e teste tudo por 7 dias — a exportação é liberada ao assinar um plano.</p>
   </div>
 </header>
 
@@ -214,7 +215,7 @@
     if (el) el.textContent = String(new Date().getFullYear());
   })();
 </script>
-<script src="web/pagamento.js?v=1"></script>
+<script src="web/pagamento.js?v=2"></script>
 <script>
   window.addEventListener('load', function () {
     if (window.DS_PAGAMENTO) DS_PAGAMENTO.renderPlanos(document.getElementById('ds-planos'), { compact: false });
