@@ -41,7 +41,17 @@ h2.sec{font-size:20px;margin:36px 0 12px;text-align:center}
 .step .n{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#04201d;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
 .step b{display:block;margin-bottom:4px}.step p{color:var(--muted);font-size:13px}
 footer{padding:20px;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid var(--border);background:var(--panel);margin-top:40px}
-@media(max-width:760px){.dl{grid-template-columns:1fr}.feat{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}}
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}
+.plan{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px 16px;text-align:center;position:relative;display:flex;flex-direction:column}
+.plan.hot{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.plan .tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--accent);color:#04201d;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;letter-spacing:.04em;white-space:nowrap}
+.plan .pn{font-weight:800;font-size:16px}
+.plan .pr{font-size:28px;font-weight:800;margin:8px 0 2px}
+.plan .pr small{font-size:13px;color:var(--muted);font-weight:600}
+.plan .lim{color:var(--muted);font-size:13px;min-height:36px;margin-bottom:auto}
+.plan .pb{display:block;margin-top:14px;padding:11px;border-radius:10px;background:var(--btn);color:var(--text);border:1px solid var(--border);font-weight:700}
+.plan.hot .pb{background:var(--accent);color:#04201d;border-color:var(--accent)}
+@media(max-width:760px){.dl{grid-template-columns:1fr}.feat{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.plans{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
 <header>
@@ -101,6 +111,36 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:13px;border-t
     <div class="ft"><h3>Cota do plano e excedente</h3><p>Exames do mês, quanto falta da cota e o excedente — direto no painel.</p></div>
     <div class="ft"><h3>10 idiomas · segurança</h3><p>Interface em 10 idiomas. Processa localmente, com licença ativa, sem expor nome de paciente.</p></div>
   </div>
+
+  <h2 class="sec" id="planos">Planos e valores</h2>
+  <div class="plans">
+    <div class="plan">
+      <div class="pn">Avulso</div>
+      <div class="pr">R$ 6 <small>/exame</small></div>
+      <div class="lim">Pague só pelo que usar</div>
+      <a class="pb" href="planos.html#planos">Assinar</a>
+    </div>
+    <div class="plan">
+      <div class="pn">Essencial</div>
+      <div class="pr">R$ 1.200 <small>/mês</small></div>
+      <div class="lim">Até 400 exames/mês</div>
+      <a class="pb" href="planos.html#planos">Assinar</a>
+    </div>
+    <div class="plan hot">
+      <div class="tag">Mais popular</div>
+      <div class="pn">Plus</div>
+      <div class="pr">R$ 3.900 <small>/mês</small></div>
+      <div class="lim">Até 1.500 exames/mês</div>
+      <a class="pb" href="planos.html#planos">Assinar</a>
+    </div>
+    <div class="plan">
+      <div class="pn">Rede</div>
+      <div class="pr">R$ 7.900 <small>/mês</small></div>
+      <div class="lim">Rede / ilimitado</div>
+      <a class="pb" href="planos.html#planos">Assinar</a>
+    </div>
+  </div>
+  <p class="note">Valores em reais (BRL). O serviço exige uma licença ativa — a assinatura libera o login e a senha de acesso.</p>
 </div>
 
 <footer>DICOM Studio · Nery Solution · Processamento local de imagens médicas. Sem exposição de nome de paciente.</footer>
