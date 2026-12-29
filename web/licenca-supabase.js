@@ -306,12 +306,33 @@
     if (!window.crypto || !window.crypto.subtle) {
       telaStatus('Este navegador não oferece criptografia segura. Abra o app por HTTPS ou localhost.'); return;
     }
-    window.DS_SB = window.supabase.createClient(window.DS_SUPABASE.url, window.DS_SUPABASE.key);
+    window.DS_SB = window.supabase.createClient(
+      window.DS_SUPABASE.url, window.DS_SUPABASE.key,
+      { auth: { detectSessionInUrl: false, flowType: 'implicit', persistSession: true } }
+    );
 
-    // Quando o usuário volta pelo link de recuperação, mostra "nova senha".
     window.DS_SB.auth.onAuthStateChange(function (evento) {
       if (evento === 'PASSWORD_RECOVERY') telaNovaSenha();
     });
+
+    // Links de e-mail (recuperação, confirmação, magic link) chegam com o token
+    // no #hash. Tratamos aqui, sem depender do detectSessionInUrl do supabase-js.
+    var hp = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    var tipo = hp.get('type'), at = hp.get('access_token'), rt = hp.get('refresh_token');
+    var limparHash = function () { try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {} };
+
+    if (at && rt) {
+      if (tipo === 'recovery') {
+        // Recuperação de senha: abre a tela de nova senha e ativa a sessão.
+        telaNovaSenha();
+        window.DS_SB.auth.setSession({ access_token: at, refresh_token: rt }).then(limparHash);
+        return;
+      }
+      // Confirmação de cadastro / magic link: entra e segue para a checagem de licença.
+      window.DS_SB.auth.setSession({ access_token: at, refresh_token: rt })
+        .then(function () { limparHash(); verificarSessao(); });
+      return;
+    }
 
     verificarSessao();
   }
