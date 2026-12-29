@@ -204,7 +204,7 @@
     s1.focus();
   }
 
-  function telaStatus(texto) {
+  function telaStatus(texto, opts) {
     if (!caixa) return;
     caixa.innerHTML = '';
     var revalidar = botao('Verificar novamente');
@@ -212,6 +212,13 @@
     revalidar.addEventListener('click', function () { ocupar(revalidar, msg, verificarSessao); });
     var msg = criarMsg(texto);
     caixa.append(titulo(), msg, revalidar, voltar);
+    // Na conta pendente, mostra os planos para assinar (checkout abre em nova aba).
+    if (opts && opts.planos && window.DS_PAGAMENTO && typeof DS_PAGAMENTO.renderPlanos === 'function') {
+      var planos = document.createElement('div');
+      planos.style.cssText = 'margin-top:14px;width:100%;max-height:48vh;overflow:auto';
+      caixa.append(planos);
+      try { DS_PAGAMENTO.renderPlanos(planos, { compact: true }); } catch (e) {}
+    }
   }
 
   // ---------- auth e licença ----------
@@ -241,7 +248,7 @@
     var r = await window.DS_SB.from('ds_licencas').select('*').eq('user_id', user.id).maybeSingle();
     if (r.error) { telaStatus('Erro ao verificar a licença. Tente novamente.'); return; }
     var lic = r.data;
-    if (!lic || lic.status === 'pendente') { telaStatus('Conta aguardando liberação do administrador.'); return; }
+    if (!lic || lic.status === 'pendente') { telaStatus('Conta aguardando liberação. Escolha um plano para assinar — após o pagamento, a Nery Solution libera o seu acesso.', { planos: true }); return; }
     if (lic.status === 'suspensa') { telaStatus('Licença suspensa. Fale com o administrador.'); return; }
     if (lic.status !== 'ativa') { telaStatus('Licença inativa. Fale com o administrador.'); return; }
     liberar(user, lic);
