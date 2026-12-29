@@ -114,8 +114,8 @@
   <section id="secLogin" class="card">
     <h2 style="margin-top:0">Entrar</h2>
     <form id="formLogin" autocomplete="off">
-      <label for="loginUsuario">Login</label>
-      <input id="loginUsuario" type="text" required>
+      <label for="loginUsuario">E-mail</label>
+      <input id="loginUsuario" type="email" autocomplete="username" required>
       <label for="loginSenha">Senha</label>
       <input id="loginSenha" type="password" required>
       <p>
@@ -219,12 +219,10 @@ async function entrar(ev) {
   ev.preventDefault();
   if (!DS_SB) { avisar('Configuração do Supabase ausente (config.js).'); return; }
 
-  const login = $('loginUsuario').value.trim().toLowerCase();
+  const email = $('loginUsuario').value.trim().toLowerCase();
   const senha = $('loginSenha').value;
-  if (!login || !senha) { avisar('Preencha login e senha.'); return; }
-
-  // E-mail sintético usado no cadastro de licenças
-  const email = login + '@licenca.dicom-studio.app';
+  if (!email || !senha) { avisar('Preencha e-mail e senha.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { avisar('Informe um e-mail válido.'); return; }
 
   const btn = $('btnEntrar');
   btn.disabled = true;

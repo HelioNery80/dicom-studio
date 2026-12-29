@@ -1,9 +1,11 @@
 /*
  * licenca-supabase.js - portão de login + licença do DICOM Studio (Supabase).
  *
+ * Autenticação por E-MAIL REAL: cadastro com confirmação por e-mail,
+ * login por e-mail + senha e recuperação de senha por e-mail.
  * Sem login e licença ATIVA, um overlay de tela cheia bloqueia o app e
- * window.DS_LIC não é definido. Quando a licença fica ativa, o overlay some
- * e é disparado o evento 'ds-licenca-ativa' em document.
+ * window.DS_LIC não é definido. Com a licença ativa, o overlay some e é
+ * disparado o evento 'ds-licenca-ativa' em document.
  *
  * Ordem de carregamento no HTML:
  *   1) https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
@@ -13,29 +15,23 @@
 (function () {
   'use strict';
 
-  // Domínio sintético: o "login" vira e-mail só para o Supabase Auth.
-  var DOMINIO = '@licenca.dicom-studio.app';
-  // Segredo local (32 bytes, base64) usado no HMAC do paciente. Nunca é enviado.
-  var CHAVE_SEGREDO = 'ds_clinic_secret';
+  var CHAVE_SEGREDO = 'ds_clinic_secret'; // segredo local p/ HMAC do paciente (nunca enviado)
 
-  var overlay = null;   // div de bloqueio
-  var caixa = null;     // conteúdo central do overlay
-  var sairBtn = null;   // botão "Sair" no canto
-  var ocupado = false;  // evita envio duplicado
-  var chaveHmac = null; // CryptoKey em cache
+  var overlay = null, caixa = null, sairBtn = null, ocupado = false, chaveHmac = null;
 
   // ---------- estilo ----------
   function injetarEstilo() {
     var css =
       '.ds-lic-overlay{position:fixed;inset:0;z-index:2147483646;background:#07090b;color:#e6edf3;' +
       'display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif}' +
-      '.ds-lic-box{width:min(360px,90vw);display:flex;flex-direction:column;gap:12px}' +
+      '.ds-lic-box{width:min(380px,90vw);display:flex;flex-direction:column;gap:12px}' +
       '.ds-lic-box h1{margin:0;font-size:22px;text-align:center}' +
       '.ds-lic-box input{padding:10px;border-radius:6px;border:1px solid #2a3340;background:#0d1117;color:#e6edf3;font-size:15px}' +
       '.ds-lic-box button{padding:10px;border-radius:6px;border:0;background:#2f81f7;color:#fff;font-size:15px;cursor:pointer}' +
       '.ds-lic-box button:disabled{opacity:.6;cursor:wait}' +
       '.ds-lic-link{background:none !important;color:#7ab8ff !important;text-decoration:underline;padding:4px !important;font-size:14px !important}' +
       '.ds-lic-msg{min-height:20px;font-size:14px;text-align:center;color:#f0b429}' +
+      '.ds-lic-ok{color:#3fb950 !important}' +
       '.ds-lic-sair{position:fixed;top:8px;right:8px;z-index:2147483647;padding:6px 12px;border-radius:6px;' +
       'border:1px solid #2a3340;background:#0d1117;color:#e6edf3;cursor:pointer;font-size:13px}';
     var st = document.createElement('style');
@@ -53,7 +49,6 @@
     overlay.appendChild(caixa);
     document.body.appendChild(overlay);
 
-    // Botão Sair fica sempre visível (bloqueado ou liberado).
     sairBtn = document.createElement('button');
     sairBtn.className = 'ds-lic-sair';
     sairBtn.textContent = 'Sair';
@@ -66,68 +61,59 @@
     h.textContent = 'DICOM Studio';
     return h;
   }
-
-  function criarCampo(tipo, placeholder, autocomplete) {
+  function campo(tipo, placeholder, autocomplete) {
     var i = document.createElement('input');
-    i.type = tipo;
-    i.placeholder = placeholder;
-    i.autocomplete = autocomplete;
+    i.type = tipo; i.placeholder = placeholder; i.autocomplete = autocomplete;
     return i;
   }
-
-  function criarBotao(texto) {
+  function botao(texto) {
     var b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = texto;
+    b.type = 'button'; b.textContent = texto;
     return b;
   }
-
-  function criarLink(texto, acao) {
+  function link(texto, acao) {
     var a = document.createElement('button');
-    a.type = 'button';
-    a.className = 'ds-lic-link';
-    a.textContent = texto;
+    a.type = 'button'; a.className = 'ds-lic-link'; a.textContent = texto;
     a.addEventListener('click', acao);
     return a;
   }
-
   function criarMsg(texto) {
     var m = document.createElement('div');
-    m.className = 'ds-lic-msg';
-    m.textContent = texto || '';
+    m.className = 'ds-lic-msg'; m.textContent = texto || '';
     return m;
   }
 
-  // Roda fn com trava anti-duplo-clique; erro de rede vira mensagem curta.
-  async function ocupar(botao, msg, fn) {
+  async function ocupar(btn, msg, fn) {
     if (ocupado) return;
-    ocupado = true;
-    botao.disabled = true;
-    try {
-      await fn();
-    } catch (e) {
-      msg.textContent = 'Falha de conexão. Tente novamente.';
-    } finally {
-      ocupado = false;
-      botao.disabled = false;
-    }
+    ocupado = true; btn.disabled = true;
+    try { await fn(); }
+    catch (e) { msg.textContent = 'Falha de conexão. Tente novamente.'; }
+    finally { ocupado = false; btn.disabled = false; }
   }
 
-  // Tela de entrada.
+  function emailValido(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((v || '').trim());
+  }
+  function redirect() { return location.href.split('#')[0].split('?')[0]; }
+
+  // ---------- telas ----------
   function telaEntrar() {
+    if (!caixa) return;
     caixa.innerHTML = '';
-    var login = criarCampo('text', 'Login', 'username');
-    var senha = criarCampo('password', 'Senha', 'current-password');
-    var entrarBtn = criarBotao('Entrar');
-    var criar = criarLink('Criar conta', telaCadastro);
+    var email = campo('email', 'E-mail', 'username');
+    var senha = campo('password', 'Senha', 'current-password');
+    var entrarBtn = botao('Entrar');
+    var esqueci = link('Esqueci minha senha', telaRecuperar);
+    var criar = link('Criar conta', telaCadastro);
     var msg = criarMsg('');
 
     var enviar = function () {
       ocupar(entrarBtn, msg, async function () {
-        var nome = normalizarLogin(login.value);
-        if (!nome) { msg.textContent = 'Login inválido. Use 3 ou mais letras, números, ponto, traço ou underline.'; return; }
+        if (!emailValido(email.value)) { msg.textContent = 'Informe um e-mail válido.'; return; }
         if (!senha.value) { msg.textContent = 'Informe a senha.'; return; }
-        var r = await window.DS_SB.auth.signInWithPassword({ email: nome + DOMINIO, password: senha.value });
+        var r = await window.DS_SB.auth.signInWithPassword({
+          email: email.value.trim().toLowerCase(), password: senha.value
+        });
         if (r.error) { msg.textContent = mensagemErro(r.error); return; }
         await verificarLicenca(r.data.user);
       });
@@ -135,83 +121,123 @@
     entrarBtn.addEventListener('click', enviar);
     senha.addEventListener('keydown', function (e) { if (e.key === 'Enter') enviar(); });
 
-    caixa.append(titulo(), login, senha, entrarBtn, criar, msg);
-    login.focus();
+    caixa.append(titulo(), email, senha, entrarBtn, esqueci, criar, msg);
+    email.focus();
   }
 
-  // Tela de cadastro.
   function telaCadastro() {
     caixa.innerHTML = '';
-    var login = criarCampo('text', 'Login', 'username');
-    var senha = criarCampo('password', 'Senha (mínimo 8 caracteres)', 'new-password');
-    var clinica = criarCampo('text', 'Nome da clínica', 'organization');
-    var criarBtn = criarBotao('Criar conta');
-    var voltar = criarLink('Voltar para entrar', telaEntrar);
+    var email = campo('email', 'E-mail', 'username');
+    var senha = campo('password', 'Senha (mínimo 8 caracteres)', 'new-password');
+    var clinica = campo('text', 'Nome da clínica', 'organization');
+    var criarBtn = botao('Criar conta');
+    var voltar = link('Voltar para entrar', telaEntrar);
     var msg = criarMsg('');
 
     criarBtn.addEventListener('click', function () {
       ocupar(criarBtn, msg, async function () {
-        var nome = normalizarLogin(login.value);
-        if (!nome) { msg.textContent = 'Login inválido. Use 3 ou mais letras, números, ponto, traço ou underline.'; return; }
+        if (!emailValido(email.value)) { msg.textContent = 'Informe um e-mail válido.'; return; }
         if (senha.value.length < 8) { msg.textContent = 'A senha precisa ter no mínimo 8 caracteres.'; return; }
         if (!clinica.value.trim()) { msg.textContent = 'Informe o nome da clínica.'; return; }
         var r = await window.DS_SB.auth.signUp({
-          email: nome + DOMINIO,
+          email: email.value.trim().toLowerCase(),
           password: senha.value,
-          options: { data: { clinica: clinica.value.trim() } }
+          options: { data: { clinica: clinica.value.trim() }, emailRedirectTo: redirect() }
         });
         if (r.error) { msg.textContent = mensagemErro(r.error); return; }
-        // Cria a licença "pendente" desta conta (sem gatilho em auth.users).
         if (r.data.session) {
-          try { await window.DS_SB.rpc('ds_registrar_conta', { p_clinica: clinica.value.trim() }); } catch (e) {}
+          // Confirmação de e-mail desligada: já entra.
+          await verificarLicenca(r.data.user);
+        } else {
+          telaStatus('Enviamos um e-mail de confirmação para ' + email.value.trim().toLowerCase() +
+            '. Confirme o cadastro, depois entre. Sua conta fica aguardando a liberação do administrador.');
         }
-        // Sem sessão (confirmação de e-mail ligada): aguarda o administrador.
-        if (!r.data.session) { telaStatus('Conta criada. Aguarde a liberação do administrador e depois entre.'); return; }
-        await verificarLicenca(r.data.user);
       });
     });
 
-    caixa.append(titulo(), login, senha, clinica, criarBtn, voltar, msg);
-    login.focus();
+    caixa.append(titulo(), email, senha, clinica, criarBtn, voltar, msg);
+    email.focus();
   }
 
-  // Tela de bloqueio com mensagem e botão para revalidar.
-  function telaStatus(texto) {
+  function telaRecuperar() {
     caixa.innerHTML = '';
-    var revalidar = criarBotao('Verificar novamente');
-    revalidar.addEventListener('click', function () {
-      ocupar(revalidar, msg, verificarSessao);
+    var email = campo('email', 'Seu e-mail', 'username');
+    var enviarBtn = botao('Enviar link de recuperação');
+    var voltar = link('Voltar para entrar', telaEntrar);
+    var msg = criarMsg('');
+
+    enviarBtn.addEventListener('click', function () {
+      ocupar(enviarBtn, msg, async function () {
+        if (!emailValido(email.value)) { msg.textContent = 'Informe um e-mail válido.'; return; }
+        var r = await window.DS_SB.auth.resetPasswordForEmail(
+          email.value.trim().toLowerCase(), { redirectTo: redirect() });
+        if (r.error) { msg.textContent = mensagemErro(r.error); return; }
+        msg.className = 'ds-lic-msg ds-lic-ok';
+        msg.textContent = 'Se o e-mail existir, enviamos um link para redefinir a senha.';
+      });
     });
+
+    caixa.append(titulo(), email, enviarBtn, voltar, msg);
+    email.focus();
+  }
+
+  // Mostrada quando o usuário volta pelo link de recuperação de senha.
+  function telaNovaSenha() {
+    if (!caixa) return;
+    caixa.innerHTML = '';
+    var s1 = campo('password', 'Nova senha (mínimo 8)', 'new-password');
+    var s2 = campo('password', 'Repita a nova senha', 'new-password');
+    var salvarBtn = botao('Salvar nova senha');
+    var msg = criarMsg('Defina a nova senha.');
+
+    salvarBtn.addEventListener('click', function () {
+      ocupar(salvarBtn, msg, async function () {
+        if (s1.value.length < 8) { msg.textContent = 'A senha precisa ter no mínimo 8 caracteres.'; return; }
+        if (s1.value !== s2.value) { msg.textContent = 'As senhas não conferem.'; return; }
+        var r = await window.DS_SB.auth.updateUser({ password: s1.value });
+        if (r.error) { msg.textContent = mensagemErro(r.error); return; }
+        await verificarSessao();
+      });
+    });
+
+    caixa.append(titulo(), s1, s2, salvarBtn, msg);
+    s1.focus();
+  }
+
+  function telaStatus(texto) {
+    if (!caixa) return;
+    caixa.innerHTML = '';
+    var revalidar = botao('Verificar novamente');
+    var voltar = link('Entrar com outra conta', function () { telaEntrar(); });
+    revalidar.addEventListener('click', function () { ocupar(revalidar, msg, verificarSessao); });
     var msg = criarMsg(texto);
-    caixa.append(titulo(), msg, revalidar);
+    caixa.append(titulo(), msg, revalidar, voltar);
   }
 
   // ---------- auth e licença ----------
-  function normalizarLogin(valor) {
-    var n = (valor || '').trim().toLowerCase();
-    return /^[a-z0-9._-]{3,}$/.test(n) ? n : '';
-  }
-
   function mensagemErro(err) {
     var m = ((err && err.message) || '').toLowerCase();
-    if (m.indexOf('invalid login') !== -1) return 'Login ou senha incorretos.';
-    if (m.indexOf('already') !== -1 || m.indexOf('registered') !== -1) return 'Este login já existe.';
+    if (m.indexOf('not confirmed') !== -1 || m.indexOf('confirm') !== -1) return 'Confirme seu e-mail antes de entrar (veja a caixa de entrada).';
+    if (m.indexOf('invalid login') !== -1 || m.indexOf('invalid') !== -1) return 'E-mail ou senha incorretos.';
+    if (m.indexOf('already') !== -1 || m.indexOf('registered') !== -1) return 'Este e-mail já tem conta. Tente entrar ou recuperar a senha.';
     if (m.indexOf('password') !== -1) return 'A senha precisa ter no mínimo 8 caracteres.';
     if (m.indexOf('rate') !== -1 || m.indexOf('too many') !== -1) return 'Muitas tentativas. Aguarde um pouco.';
     return 'Não foi possível concluir. Tente novamente.';
   }
 
-  // Se já existe sessão salva, valida a licença direto; senão mostra a tela de entrada.
   async function verificarSessao() {
     var s = await window.DS_SB.auth.getSession();
-    if (s.data && s.data.session) {
-      await verificarLicenca(s.data.session.user);
-    } else {
-      telaEntrar();
-    }
+    if (s.data && s.data.session) await verificarLicenca(s.data.session.user);
+    else telaEntrar();
   }
 
   async function verificarLicenca(user) {
+    // Garante a linha de licença (pendente) desta conta, de forma idempotente.
+    try {
+      var cl = (user.user_metadata && user.user_metadata.clinica) || '';
+      await window.DS_SB.rpc('ds_registrar_conta', { p_clinica: cl });
+    } catch (e) {}
+
     var r = await window.DS_SB.from('ds_licencas').select('*').eq('user_id', user.id).maybeSingle();
     if (r.error) { telaStatus('Erro ao verificar a licença. Tente novamente.'); return; }
     var lic = r.data;
@@ -221,18 +247,11 @@
     liberar(user, lic);
   }
 
-  // Licença ativa: define DS_LIC, remove o bloqueio e avisa o app.
   function liberar(user, lic) {
     var clinica = lic.clinica || (user.user_metadata && user.user_metadata.clinica) || '';
     window.DS_LIC = {
-      ativa: true,
-      status: lic.status,
-      clinica: clinica,
-      plano: lic.plano,
-      export: lic.export === true,
-      aes: Array.isArray(lic.aes) ? lic.aes : [],
-      cota_mes: lic.cota_mes,
-      // Registra um exame de uso. Não envia o paciente, só o HMAC truncado.
+      ativa: true, status: lic.status, clinica: clinica, plano: lic.plano,
+      export: lic.export === true, aes: Array.isArray(lic.aes) ? lic.aes : [], cota_mes: lic.cota_mes,
       registrarUso: function (potencia, patientId, studyDate, exames = 1) {
         return registrarUso(clinica, potencia, patientId, studyDate, exames);
       }
@@ -245,82 +264,58 @@
   async function registrarUso(clinica, potencia, patientId, studyDate, exames) {
     var hash = await pacienteHash(String(patientId), String(studyDate));
     var r = await window.DS_SB.from('ds_uso').insert({
-      clinica: clinica,
-      potencia: potencia,
-      exames: exames,
-      paciente_hash: hash
+      clinica: clinica, potencia: potencia, exames: exames, paciente_hash: hash
     });
     return { ok: !r.error, erro: r.error ? r.error.message : null };
   }
 
   // ---------- paciente_hash (HMAC-SHA256, 16 hex) ----------
   function bytesParaBase64(bytes) {
-    var s = '';
-    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    return btoa(s);
+    var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s);
   }
-
   function base64ParaBytes(b64) {
-    var s = atob(b64);
-    var u = new Uint8Array(s.length);
-    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
-    return u;
+    var s = atob(b64), u = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u;
   }
-
-  // Gera o segredo da clínica uma vez, guarda em localStorage e reutiliza.
   async function obterChaveHmac() {
     if (chaveHmac) return chaveHmac;
-    var b64 = localStorage.getItem(CHAVE_SEGREDO);
-    var bytes;
-    if (!b64) {
-      bytes = crypto.getRandomValues(new Uint8Array(32));
-      localStorage.setItem(CHAVE_SEGREDO, bytesParaBase64(bytes));
-    } else {
-      bytes = base64ParaBytes(b64);
-    }
+    var b64 = localStorage.getItem(CHAVE_SEGREDO), bytes;
+    if (!b64) { bytes = crypto.getRandomValues(new Uint8Array(32)); localStorage.setItem(CHAVE_SEGREDO, bytesParaBase64(bytes)); }
+    else { bytes = base64ParaBytes(b64); }
     chaveHmac = await crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     return chaveHmac;
   }
-
   async function pacienteHash(patientId, studyDate) {
     var chave = await obterChaveHmac();
     var msg = new TextEncoder().encode(patientId + '|' + studyDate);
-    var assinatura = await crypto.subtle.sign('HMAC', chave, msg);
-    var hex = Array.from(new Uint8Array(assinatura))
-      .map(function (b) { return b.toString(16).padStart(2, '0'); })
-      .join('');
-    return hex.slice(0, 16);
+    var sig = await crypto.subtle.sign('HMAC', chave, msg);
+    return Array.from(new Uint8Array(sig)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('').slice(0, 16);
   }
 
   // ---------- sair ----------
   async function sair() {
-    try {
-      if (window.DS_SB) await window.DS_SB.auth.signOut();
-    } finally {
-      location.reload();
-    }
+    try { if (window.DS_SB) await window.DS_SB.auth.signOut(); } finally { location.reload(); }
   }
 
   // ---------- inicialização ----------
   function iniciar() {
     montar();
-
     if (!window.DS_SUPABASE || !window.supabase || !window.supabase.createClient) {
-      telaStatus('Configuração do Supabase ausente. Verifique config.js e a biblioteca supabase-js.');
-      return;
+      telaStatus('Configuração do Supabase ausente. Verifique config.js e a biblioteca supabase-js.'); return;
     }
     if (!window.crypto || !window.crypto.subtle) {
-      telaStatus('Este navegador não oferece criptografia segura. Abra o app por HTTPS ou localhost.');
-      return;
+      telaStatus('Este navegador não oferece criptografia segura. Abra o app por HTTPS ou localhost.'); return;
     }
-
     window.DS_SB = window.supabase.createClient(window.DS_SUPABASE.url, window.DS_SUPABASE.key);
+
+    // Quando o usuário volta pelo link de recuperação, mostra "nova senha".
+    window.DS_SB.auth.onAuthStateChange(function (evento) {
+      if (evento === 'PASSWORD_RECOVERY') telaNovaSenha();
+    });
+
     verificarSessao();
   }
 
-  if (document.readyState === 'complete') {
-    iniciar();
-  } else {
-    window.addEventListener('load', iniciar);
-  }
+  if (document.readyState === 'complete') iniciar();
+  else window.addEventListener('load', iniciar);
 })();
