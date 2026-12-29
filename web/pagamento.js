@@ -39,7 +39,6 @@
     { id: 'essencial', nome: 'Essencial',   preco: 'R$ 1.200', periodo: '/mês',      limite: 'Até 400 exames/mês',     trial: ''            , destaque: false, link: '' /* cole o link pay.rev.cat/... aqui */ },
     { id: 'plus',      nome: 'Plus',        preco: 'R$ 3.900', periodo: '/mês',      limite: 'Até 1.500 exames/mês',   trial: ''            , destaque: true,  link: '' /* cole o link pay.rev.cat/... aqui */ },
     { id: 'rede',      nome: 'Rede',        preco: 'R$ 7.900', periodo: '/mês',      limite: 'Rede / ilimitado',       trial: ''            , destaque: false, link: '' /* cole o link pay.rev.cat/... aqui */ },
-    { id: 'setup',     nome: 'Implantação', preco: 'R$ 1.500', periodo: 'única',     limite: 'Setup inicial',          trial: '',              destaque: false, link: '' /* cole o link pay.rev.cat/... aqui */ }
   ];
 
   var ESTILO_ID = 'ds-pg-style';
