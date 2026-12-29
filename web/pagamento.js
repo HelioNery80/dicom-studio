@@ -88,11 +88,22 @@
     return null;
   }
 
+  /* Gera um ID de usuário único para o checkout (o link pay.rev.cat exige um
+   * ID no final da URL; sem ele a página dá 404). A liberação do acesso é
+   * manual pelo e-mail informado no checkout, então este ID só precisa ser
+   * único por compra. */
+  function gerarUserId() {
+    var rnd = Math.random().toString(36).slice(2, 10);
+    return 'dicomweb-' + Date.now().toString(36) + '-' + rnd;
+  }
+
   /* Abre o checkout do plano em nova aba. Retorna true se abriu, false se não. */
   function abrir(planoId) {
     var plano = acharPlano(planoId);
     if (!plano || !plano.link) return false;
-    window.open(plano.link, '_blank', 'noopener');
+    var base = plano.link.charAt(plano.link.length - 1) === '/' ? plano.link : plano.link + '/';
+    var url = base + encodeURIComponent(gerarUserId());
+    window.open(url, '_blank', 'noopener');
     return true;
   }
 
