@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DICOM Studio - Painel do administrador</title>
+<style>
+  :root {
+    --fundo: #0E2A3B;
+    --acento: #1ABEBE;
+    --painel: #12364D;
+    --painel-escuro: #0a2232;
+    --texto: #E8F4F6;
+    --borda: #225168;
+    --erro: #E5736B;
+    --ok: #4CC38A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    background: var(--painel);
+    border-bottom: 2px solid var(--acento);
+  }
+  h1 { font-size: 20px; margin: 0; color: var(--acento); }
+  h2 { font-size: 17px; margin: 26px 0 10px; color: var(--acento); }
+  main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  .card {
+    background: var(--painel);
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 380px;
+    margin: 40px auto;
+  }
+  label { display: block; margin: 12px 0 4px; font-size: 14px; }
+  input, select {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--fundo);
+    color: var(--texto);
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+    font-size: 15px;
+  }
+  input[type=checkbox] { width: auto; }
+  input[type=number] { width: 90px; }
+  button {
+    background: var(--acento);
+    color: var(--fundo);
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button.sec { background: transparent; color: var(--acento); border: 1px solid var(--acento); }
+  button.perigo { background: var(--erro); color: #fff; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--painel);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--borda);
+    text-align: left;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+  th { background: var(--painel-escuro); color: var(--acento); font-weight: 600; white-space: nowrap; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .msg { display: none; margin: 12px 0; padding: 10px 12px; border-radius: 6px; }
+  .msg.erro { display: block; background: #4a1f1f; color: #ffb4ad; border: 1px solid var(--erro); }
+  .msg.ok { display: block; background: #17392b; color: #aef0cc; border: 1px solid var(--ok); }
+  .status-ativa { color: var(--ok); font-weight: 600; }
+  .status-suspensa { color: var(--erro); font-weight: 600; }
+  .mini { font-size: 13px; opacity: .75; }
+  .oculto { display: none !important; }
+  @media (max-width: 700px) { th, td { font-size: 13px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>DICOM Studio - Painel do administrador</h1>
+  </div>
+  <div class="acoes">
+    <button id="btnAtualizar" class="sec oculto">Atualizar</button>
+    <button id="btnSair" class="perigo oculto">Sair</button>
+  </div>
+</header>
+
+<main>
+  <!-- Mensagens gerais (erros e avisos curtos) -->
+  <div id="aviso" class="msg"></div>
+
+  <!-- Tela de login -->
+  <section id="secLogin" class="card">
+    <h2 style="margin-top:0">Entrar</h2>
+    <form id="formLogin" autocomplete="off">
+      <label for="loginUsuario">Login</label>
+      <input id="loginUsuario" type="text" required>
+      <label for="loginSenha">Senha</label>
+      <input id="loginSenha" type="password" required>
+      <p>
+        <button id="btnEntrar" type="submit">Entrar</button>
+      </p>
+    </form>
+  </section>
+
+  <!-- Painel (visível só após verificar admin) -->
+  <section id="secPainel" class="oculto">
+    <h2>Licenças</h2>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Clínica</th>
+            <th>Usuário</th>
+            <th>Plano</th>
+            <th>Status</th>
+            <th>Export</th>
+            <th>Cota/mês</th>
+            <th>Validade</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="corpoLic"></tbody>
+      </table>
+    </div>
+
+    <h2>Uso no mês corrente <span id="mesRef" class="mini"></span></h2>
+    <div class="wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Clínica</th>
+            <th>Exames no mês</th>
+            <th>Pacientes únicos</th>
+          </tr>
+        </thead>
+        <tbody id="corpoUso"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Configuração do Supabase (define window.DS_SUPABASE = {url, key}) -->
+<script src="config.js"></script>
+<!-- supabase-js v2 via CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+// ---------- Cliente Supabase ----------
+let DS_SB = null;
+try {
+  DS_SB = supabase.createClient(DS_SUPABASE.url, DS_SUPABASE.key);
+} catch (e) {
+  console.error(e);
+}
+
+// Lista de planos aceitos
+const PLANOS = ['avulso', 'essencial', 'plus', 'rede'];
+
+// ---------- Utilitários ----------
+const $ = id => document.getElementById(id);
+
+// Escapa texto vindo do banco antes de colocar no HTML
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
+}
+
+// Mostra mensagem curta (tipo: 'erro' ou 'ok')
+function avisar(texto, tipo = 'erro') {
+  const el = $('aviso');
+  el.textContent = texto;
+  el.className = 'msg ' + tipo;
+}
+
+function limparAviso() {
+  $('aviso').className = 'msg';
+  $('aviso').textContent = '';
+}
+
+// Mostra só o começo do user_id
+function abreviar(uid) {
+  return uid ? uid.slice(0, 8) + '…' : '-';
+}
+
+// Formata validade (aceita AAAA-MM-DD ou timestamp)
+function fmtData(d) {
+  if (!d) return '-';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  const x = new Date(d);
+  return isNaN(x) ? d : x.toLocaleDateString('pt-BR');
+}
+
+// ---------- Login ----------
+async function entrar(ev) {
+  ev.preventDefault();
+  if (!DS_SB) { avisar('Configuração do Supabase ausente (config.js).'); return; }
+
+  const login = $('loginUsuario').value.trim().toLowerCase();
+  const senha = $('loginSenha').value;
+  if (!login || !senha) { avisar('Preencha login e senha.'); return; }
+
+  // E-mail sintético usado no cadastro de licenças
+  const email = login + '@licenca.dicom-studio.app';
+
+  const btn = $('btnEntrar');
+  btn.disabled = true;
+  const { error } = await DS_SB.auth.signInWithPassword({ email, password: senha });
+  btn.disabled = false;
+
+  if (error) { avisar('Login ou senha inválidos.'); return; }
+  await iniciarPainel();
+}
+
+// Verifica se o usuário logado é admin
+// 1) RPC ds_eh_admin; 2) se falhar, lê a própria linha de ds_licencas
+async function ehAdmin() {
+  const { data, error } = await DS_SB.rpc('ds_eh_admin');
+  if (!error && data === true) return true;
+  if (!error && data === false) return false;
+
+  const { data: { user } } = await DS_SB.auth.getUser();
+  if (!user) return false;
+  const { data: lic, error: e2 } = await DS_SB.from('ds_licencas')
+    .select('admin,status')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (e2) throw e2;
+  return !!lic && lic.admin === true && lic.status === 'ativa';
+}
+
+// Após login: confere admin e mostra o painel
+async function iniciarPainel() {
+  limparAviso();
+  let admin = false;
+  try {
+    admin = await ehAdmin();
+  } catch (e) {
+    console.error(e);
+    avisar('Erro ao verificar acesso.');
+    return;
+  }
+
+  if (!admin) {
+    avisar('Acesso restrito ao administrador.');
+    await DS_SB.auth.signOut();
+    return;
+  }
+
+  $('secLogin').classList.add('oculto');
+  $('secPainel').classList.remove('oculto');
+  $('btnAtualizar').classList.remove('oculto');
+  $('btnSair').classList.remove('oculto');
+  await atualizarTudo();
+}
+
+// ---------- Licenças ----------
+async function carregarLicencas() {
+  const tbody = $('corpoLic');
+  tbody.innerHTML = '<tr><td colspan="8">Carregando…</td></tr>';
+
+  const { data, error } = await DS_SB.from('ds_licencas')
+    .select('*')
+    .order('criado_em');
+
+  if (error) {
+    console.error(error);
+    tbody.innerHTML = '';
+    avisar('Erro ao carregar licenças.');
+    return;
+  }
+  if (!data || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8">Nenhuma licença cadastrada.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(linhaLicenca).join('');
+}
+
+// Monta uma linha da tabela de licenças
+function linhaLicenca(l) {
+  const uid = esc(l.user_id);
+  const opcoes = PLANOS.map(p =>
+    `<option value="${p}"${p === l.plano ? ' selected' : ''}>${p}</option>`
+  ).join('');
+  const classeStatus = l.status === 'ativa' ? 'status-ativa' : 'status-suspensa';
+
+  return `
+    <tr data-uid="${uid}">
+      <td>${esc(l.clinica)}</td>
+      <td title="${uid}">${esc(abreviar(l.user_id))}</td>
+      <td><select data-campo="plano">${opcoes}</select></td>
+      <td class="${classeStatus}">${esc(l.status)}</td>
+      <td><input type="checkbox" data-campo="export"${l.export ? ' checked' : ''}></td>
+      <td><input type="number" min="0" step="1" data-campo="cota_mes" value="${esc(l.cota_mes ?? '')}"></td>
+      <td>${esc(fmtData(l.validade))}</td>
+      <td class="acoes">
+        <button class="sec" data-acao="salvar">Salvar</button>
+        <button data-acao="ativar">Ativar</button>
+        <button class="perigo" data-acao="suspender">Suspender</button>
+      </td>
+    </tr>`;
+}
+
+// Ações da tabela de licenças (delegação de eventos)
+$('corpoLic').addEventListener('click', async ev => {
+  const btn = ev.target.closest('button[data-acao]');
+  if (!btn) return;
+
+  const tr = btn.closest('tr');
+  const uid = tr.dataset.uid;
+  const acao = btn.dataset.acao;
+  let campos;
+
+  if (acao === 'ativar') {
+    campos = { status: 'ativa' };
+  } else if (acao === 'suspender') {
+    campos = { status: 'suspensa' };
+  } else {
+    // Salvar: plano, export e cota mensal
+    const cotaTexto = tr.querySelector('[data-campo="cota_mes"]').value;
+    if (cotaTexto === '') { avisar('Informe a cota mensal.'); return; }
+    campos = {
+      plano: tr.querySelector('[data-campo="plano"]').value,
+      export: tr.querySelector('[data-campo="export"]').checked,
+      cota_mes: Math.max(0, parseInt(cotaTexto, 10) || 0)
+    };
+  }
+
+  btn.disabled = true;
+  // select() para detectar update bloqueado silenciosamente pelo RLS
+  const { data, error } = await DS_SB.from('ds_licencas')
+    .update(campos)
+    .eq('user_id', uid)
+    .select('user_id');
+  btn.disabled = false;
+
+  if (error) {
+    console.error(error);
+    avisar('Não foi possível salvar.');
+    return;
+  }
+  if (!data || data.length === 0) {
+    avisar('Nenhuma licença alterada (verifique permissões).');
+    return;
+  }
+  avisar('Alteração salva.', 'ok');
+  await carregarLicencas();
+});
+
+// ---------- Uso ----------
+// Busca todas as linhas do mês (pagina de 1000 em 1000, limite padrão do Supabase)
+async function buscarUsoMes(inicioIso) {
+  const TAM = 1000;
+  let todos = [];
+  let de = 0;
+  while (true) {
+    const { data, error } = await DS_SB.from('ds_uso')
+      .select('clinica,exames,paciente_hash,ts')
+      .gte('ts', inicioIso)
+      .order('ts')
+      .range(de, de + TAM - 1);
+    if (error) throw error;
+    todos = todos.concat(data);
+    if (data.length < TAM) break;
+    de += TAM;
+  }
+  return todos;
+}
+
+async function carregarUso() {
+  const tbody = $('corpoUso');
+  const agora = new Date();
+  const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+  $('mesRef').textContent = '(' + agora.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) + ')';
+  tbody.innerHTML = '<tr><td colspan="3">Carregando…</td></tr>';
+
+  let linhas;
+  try {
+    linhas = await buscarUsoMes(inicioMes.toISOString());
+  } catch (e) {
+    console.error(e);
+    tbody.innerHTML = '';
+    avisar('Erro ao carregar uso.');
+    return;
+  }
+
+  // Agrega por clínica: soma de exames e pacientes distintos
+  const agregado = new Map();
+  for (const r of linhas) {
+    const clinica = r.clinica || '(sem clínica)';
+    if (!agregado.has(clinica)) agregado.set(clinica, { exames: 0, pacientes: new Set() });
+    const a = agregado.get(clinica);
+    a.exames += Number(r.exames) || 0;
+    if (r.paciente_hash) a.pacientes.add(r.paciente_hash);
+  }
+
+  if (agregado.size === 0) {
+    tbody.innerHTML = '<tr><td colspan="3">Nenhum uso neste mês.</td></tr>';
+    return;
+  }
+
+  // Ordena por número de exames (maior primeiro)
+  const ordenado = [...agregado.entries()].sort((a, b) => b[1].exames - a[1].exames);
+  tbody.innerHTML = ordenado.map(([clinica, a]) => `
+    <tr>
+      <td>${esc(clinica)}</td>
+      <td>${a.exames}</td>
+      <td>${a.pacientes.size}</td>
+    </tr>`).join('');
+}
+
+// ---------- Atualizar tudo ----------
+async function atualizarTudo() {
+  limparAviso();
+  await Promise.all([carregarLicencas(), carregarUso()]);
+}
+
+// ---------- Eventos ----------
+$('formLogin').addEventListener('submit', entrar);
+$('btnAtualizar').addEventListener('click', atualizarTudo);
+$('btnSair').addEventListener('click', async () => {
+  if (DS_SB) await DS_SB.auth.signOut();
+  location.reload();
+});
+
+// Se já existe sessão ativa, verifica admin direto
+(async () => {
+  if (!DS_SB) { avisar('Configuração do Supabase ausente (config.js).'); return; }
+  const { data: { session } } = await DS_SB.auth.getSession();
+  if (session) await iniciarPainel();
+})();
+</script>
+</body>
+</html>
